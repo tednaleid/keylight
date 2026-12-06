@@ -23,7 +23,7 @@ struct MenuModelTests {
 
     @Test("the icon is on or off when every light matches the desired state")
     func iconOnOff() {
-        #expect(model(usual).icon == .on)
+        #expect(model(usual).icon == .on(brightness: 23, kelvin: 3000))
         #expect(model(DesiredState(on: false, brightness: 23, kelvin: 3000)).icon == .off)
     }
 
@@ -41,7 +41,7 @@ struct MenuModelTests {
 
     @Test("before the lights have been asked, the icon follows the desired state")
     func iconBeforeFirstPoll() {
-        #expect(model(usual, lights: []).icon == .on)
+        #expect(model(usual, lights: []).icon == .on(brightness: 23, kelvin: 3000))
     }
 
     @Test("the brightness choices are the levels with the current one marked")

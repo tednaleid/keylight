@@ -3,7 +3,7 @@
 
 struct MenuModel: Equatable, Sendable {
     enum Icon: Equatable, Sendable {
-        case on
+        case on(brightness: Int, kelvin: Int)
         case off
         /// A command or a drift correction is in flight.
         case applying
@@ -31,7 +31,7 @@ struct MenuModel: Equatable, Sendable {
         } else if lights.contains(where: { $0.setting == nil }) {
             icon = .unreachable
         } else {
-            icon = desired.on ? .on : .off
+            icon = desired.on ? .on(brightness: desired.brightness, kelvin: desired.kelvin) : .off
         }
         isOn = desired.on
         brightness = Self.choices(config.brightness, current: desired.brightness, unit: "%")

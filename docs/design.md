@@ -61,6 +61,8 @@ Icon states:
 | Applying | A command or a drift correction is in flight |
 | Unreachable | At least one light is not answering |
 
+The on icon is a filled bulb with rays, colored to suggest the desired temperature: amber at 2900K, warm white at 4000K, blue at 7000K. The rays grow stronger with brightness in four steps: faint below 15%, regular below 40%, bold below 75%, and heavy above that. The other icons are plain shapes in the menubar's own color, and off is an empty bulb.
+
 ## CLI
 
 All commands act on the rig.

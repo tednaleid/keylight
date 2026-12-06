@@ -94,13 +94,42 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     static func image(for icon: MenuModel.Icon) -> NSImage? {
-        let (symbol, description) = switch icon {
-        case .on: ("lightbulb.fill", "Lights on")
-        case .off: ("lightbulb", "Lights off")
-        case .applying: ("arrow.triangle.2.circlepath", "Applying")
-        case .unreachable: ("lightbulb.slash", "A light is unreachable")
+        switch icon {
+        case let .on(brightness, kelvin): litBulb(BulbTint(brightness: brightness, kelvin: kelvin))
+        case .off: symbol("lightbulb", "Lights off")
+        case .applying: symbol("arrow.triangle.2.circlepath", "Applying")
+        case .unreachable: symbol("lightbulb.slash", "A light is unreachable")
         }
-        return NSImage(systemSymbolName: symbol, accessibilityDescription: description)
+    }
+
+    private static func symbol(_ name: String, _ description: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: description)
+    }
+
+    /// A bulb in the tint's color with rays as strong as the tint says. Stronger rays come
+    /// from a heavier weight of the symbol, and faint ones from fading them. It is drawn
+    /// into a plain image so the menubar shows its color instead of treating it as a template.
+    private static func litBulb(_ tint: BulbTint) -> NSImage? {
+        let color = NSColor(
+            srgbRed: CGFloat(tint.red) / 255, green: CGFloat(tint.green) / 255, blue: CGFloat(tint.blue) / 255,
+            alpha: 1
+        )
+        let (weight, rayOpacity): (NSFont.Weight, CGFloat) = switch tint.rays {
+        case .faint: (.regular, 0.5)
+        case .regular: (.regular, 1)
+        case .bold: (.bold, 1)
+        case .heavy: (.black, 1)
+        }
+        let palette = NSImage.SymbolConfiguration(pointSize: 15, weight: weight)
+            .applying(.init(paletteColors: [color, color.withAlphaComponent(rayOpacity)]))
+        guard let bulb = NSImage(systemSymbolName: "lightbulb.max.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(palette) else { return nil }
+        let image = NSImage(size: bulb.size, flipped: false) { rect in
+            bulb.draw(in: rect)
+            return true
+        }
+        image.accessibilityDescription = "Lights on"
+        return image
     }
 
     private static func appItems(launchesAtLogin: Bool) -> [NSMenuItem] {

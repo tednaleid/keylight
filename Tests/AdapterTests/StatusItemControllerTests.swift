@@ -61,8 +61,16 @@ struct StatusItemControllerTests {
 
     @Test("every icon state has a symbol that exists")
     func symbols() {
-        for icon in [MenuModel.Icon.on, .off, .applying, .unreachable] {
+        for icon in [MenuModel.Icon.on(brightness: 23, kelvin: 3000), .off, .applying, .unreachable] {
             #expect(StatusItemController.image(for: icon) != nil)
+        }
+    }
+
+    @Test("the on icon keeps its own color and the others follow the menubar")
+    func template() {
+        #expect(StatusItemController.image(for: .on(brightness: 23, kelvin: 3000))?.isTemplate == false)
+        for icon in [MenuModel.Icon.off, .applying, .unreachable] {
+            #expect(StatusItemController.image(for: icon)?.isTemplate == true)
         }
     }
 }
