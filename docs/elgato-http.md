@@ -15,9 +15,9 @@ Reference for the lights' HTTP interface. Elgato does not publish this interface
 |---|---|---|
 | `GET /elgato/accessory-info` | Model, firmware, name, Wi-Fi signal | Confirmed |
 | `GET /elgato/lights` | Current on/off, brightness, temperature | Confirmed |
-| `PUT /elgato/lights` | Change on/off, brightness, temperature | Confirmed for `on` |
+| `PUT /elgato/lights` | Change on/off, brightness, temperature | Confirmed |
 | `GET /elgato/lights/settings` | Power-on behavior and fade times | Confirmed |
-| `PUT /elgato/lights/settings` | Change those settings | Community docs only |
+| `PUT /elgato/lights/settings` | Change those settings | Confirmed for writing back unchanged values |
 | `PUT /elgato/accessory-info` | Set the display name | Community docs only |
 | `POST /elgato/identify` | Flash the light briefly | Community docs only |
 | `POST /elgato/restart` | Restart the light | Community docs only |
@@ -69,6 +69,14 @@ curl -s -m 3 -X PUT -H 'Content-Type: application/json' \
 
 Key Lights have no `hue` or `saturation`. Those belong to Light Strips.
 
+Observed on a first-generation Key Light:
+
+- A `PUT` answers `200` with the full new state in the same shape as `GET`, in about 50 ms.
+- Setting `brightness` or `temperature` while the light is off stores the value and leaves the light off. Turning on needs `on` sent explicitly.
+- `brightness` above 100 is ignored without an error: the answer is `200` with the old value. `0` and `1` are accepted and stored.
+- `temperature` outside 143 to 344 is accepted and stored as sent (100 and 400 both read back unchanged). The light does not clamp it, so the caller must.
+- Ten writes sent one after another were all accepted, at 90 to 140 ms each.
+
 ## Color temperature
 
 The lights use mireds: `mireds = 1,000,000 / Kelvin`, rounded, then kept inside 143 to 344.
@@ -96,6 +104,8 @@ Real response from a first-generation Key Light:
   "colorChangeDurationMs": 100
 }
 ```
+
+A `PUT` of the same body is accepted and answers `200` with an empty body.
 
 The three `Duration` fields are fade times in milliseconds. One library notes that the light accepts negative values and stores 0, so reject negatives before sending.
 

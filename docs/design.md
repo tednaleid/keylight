@@ -132,12 +132,10 @@ Sliders, named presets or scenes, per-light control, automations such as followi
 
 Nothing in the design is specific to one network: addresses and levels all come from the config file, so publishing it later is release work only.
 
-## To verify on the real lights
+## What the lights' behavior requires
 
-A short probe on one light, restoring it afterward, run with the owner at the desk:
+From a probe of a real light, recorded in [`elgato-http.md`](elgato-http.md):
 
-- What `PUT /elgato/lights` returns.
-- Whether setting brightness while off turns the light on.
-- Whether out-of-range brightness and temperature are clamped or rejected.
-- How fast a light accepts repeated writes.
-- Whether `PUT /elgato/lights/settings` accepts the power-on values.
+- Every write to a light sends on/off, brightness and temperature together. A light does not turn on when only its brightness is set, and sending the whole desired state is what makes a repeated write harmless.
+- The light client clamps brightness and temperature to the supported ranges before sending. The light ignores brightness above 100 without an error and stores out-of-range temperatures as sent.
+- A write answers with the light's full new state, so applying a change needs no follow-up read.
