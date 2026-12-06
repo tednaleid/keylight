@@ -35,7 +35,7 @@ A consequence: anything that changes the lights without going through keylight (
 - Choosing a brightness or temperature while the rig is off also turns it on. `off` is the only way to turn it off.
 - `brighter` and `dimmer` move to the next level above or below the current brightness, whether or not the current value is a level. They stop at the ends and do not wrap. `warmer` and `cooler` do the same for temperature.
 - `default` sets default brightness and default temperature and turns the rig on.
-- Kelvin is used everywhere a person sees a temperature. Mireds exist only inside the HTTP adapter.
+- Kelvin is used everywhere a person sees a temperature. Mireds, the unit the lights store, are never shown.
 - Network calls have a 3 second timeout per light. Lights are written concurrently.
 
 ## Menubar app
@@ -49,7 +49,7 @@ A plain menu, no popover and no sliders:
 - One status line per light: name, reachable or not, Wi-Fi signal
 - A config error line, when the config file is broken
 - Open config file
-- Launch at login (on by default)
+- Launch at login, a toggle that is off until chosen
 - Quit
 
 Icon states:

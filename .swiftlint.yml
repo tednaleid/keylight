@@ -1,0 +1,34 @@
+excluded:
+  - keylight.xcodeproj
+  - DerivedData
+  - /tmp/keylight-build
+  - scripts
+  - Sources/Adapters/TOML
+
+identifier_name:
+  excluded:
+    - id
+    - on
+    - up
+    - ok
+    - a
+    - b
+    - c
+    - to
+    - from
+    - t0
+
+type_body_length:
+  warning: 450
+  error: 550
+
+file_length:
+  warning: 650
+  error: 750
+
+type_name:
+  excluded:
+    - On
+
+nesting:
+  type_level: 2

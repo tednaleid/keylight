@@ -1,0 +1,92 @@
+name: keylight
+options:
+  bundleIdPrefix: com.tednaleid
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "26.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  ArgumentParser:
+    url: https://github.com/apple/swift-argument-parser
+    exactVersion: 1.8.2
+
+targets:
+  keylight:
+    type: application
+    platform: macOS
+    scheme:
+      testTargets:
+        - KeylightCoreTests
+        - KeylightAdapterTests
+    sources:
+      - path: Sources/App
+      - path: Sources/Core
+      - path: Sources/Adapters
+      - path: Resources/Assets.xcassets
+    dependencies:
+      - target: keylight-cli
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tednaleid.keylight
+        PRODUCT_NAME: Keylight
+        INFOPLIST_FILE: Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/keylight.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+
+  keylight-cli:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/CLI
+      - path: Sources/Core
+      - path: Sources/Adapters
+        excludes:
+          - "AppKit/**"
+    dependencies:
+      - package: ArgumentParser
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tednaleid.keylight.cli
+        PRODUCT_NAME: keylight
+        ENABLE_HARDENED_RUNTIME: YES
+
+  KeylightCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/CoreTests
+      - path: Sources/Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tednaleid.keylight.core-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: ""
+
+  KeylightAdapterTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/AdapterTests
+      - path: Tests/CoreTests/Fakes
+      - path: Sources/Adapters
+      - path: Sources/Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tednaleid.keylight.adapter-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: ""

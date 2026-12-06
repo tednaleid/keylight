@@ -1,1 +1,5 @@
 .llm
+.DS_Store
+keylight.xcodeproj/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
