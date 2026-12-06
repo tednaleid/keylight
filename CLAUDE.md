@@ -25,7 +25,7 @@ Sources/
     ├── Elgato/   HTTP to the lights (URLSession)
     ├── Files/    config file, desired state file, paths, directory watching
     ├── TOML/     TOML parser, copied from the muto repo
-    └── AppKit/   NSStatusItem and NSMenu (app only)
+    └── AppKit/   NSStatusItem, NSMenu and shortcut registration (app only)
 ```
 
 `just check-core-purity` fails if `Sources/Core` imports a UI or system framework.
@@ -41,6 +41,10 @@ Use `just` recipes. Never run `xcodebuild` or `swiftlint` directly. `keylight.xc
 ### 5. Nothing personal in commits
 
 The repo is public. Real light addresses, network details and anything else private go in the gitignored `.llm/` directory. Committed examples use placeholder addresses.
+
+## Releases
+
+`just bump 0.2.0` sets the version in `Resources/Info.plist`, commits, tags with release notes and pushes. The tag triggers `.github/workflows/release.yml`. `just retag 0.2.0` runs the release again for an existing tag. Both take a bare version number.
 
 ## Toolchain
 

@@ -1,0 +1,165 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    env:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      APP: /tmp/keylight-build/Release/Keylight.app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Install SwiftLint and xcodegen
+        run: brew install swiftlint xcodegen
+
+      - name: Check
+        run: just check
+
+      - name: Build Release
+        run: just build-release
+
+      - name: Extract version
+        id: version
+        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      # -- Conditional code signing --
+      - name: Import certificate
+        if: env.APPLE_CERTIFICATE != ''
+        env:
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+      - name: Store notarization credentials
+        if: env.APPLE_CERTIFICATE != ''
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          xcrun notarytool store-credentials "notary-profile" \
+            --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD"
+
+      # The CLI inside the bundle is signed first, then the app around it.
+      - name: Sign app
+        if: env.APPLE_CERTIFICATE != ''
+        run: |
+          codesign --force --sign "Developer ID Application" \
+            --options runtime --timestamp \
+            "$APP/Contents/Helpers/keylight"
+          codesign --force --sign "Developer ID Application" \
+            --options runtime --timestamp \
+            --entitlements Resources/keylight.entitlements \
+            "$APP"
+          codesign --verify --deep --strict "$APP"
+
+      - name: Ad-hoc sign (no certificate)
+        if: env.APPLE_CERTIFICATE == ''
+        run: codesign --force --deep --sign - "$APP"
+
+      - name: Create DMG
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          DMG_DIR="/tmp/keylight-dmg"
+          mkdir -p "$DMG_DIR"
+          cp -R "$APP" "$DMG_DIR/"
+          ln -s /Applications "$DMG_DIR/Applications"
+          hdiutil create -volname "Keylight" -srcfolder "$DMG_DIR" \
+            -ov -format UDZO "/tmp/keylight-build/keylight-${VERSION}.dmg"
+
+      - name: Sign and notarize DMG
+        if: env.APPLE_CERTIFICATE != ''
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          codesign --force --sign "Developer ID Application" \
+            --timestamp "/tmp/keylight-build/keylight-${VERSION}.dmg"
+          xcrun notarytool submit "/tmp/keylight-build/keylight-${VERSION}.dmg" \
+            --keychain-profile "notary-profile" --wait
+          xcrun stapler staple "/tmp/keylight-build/keylight-${VERSION}.dmg"
+
+      - name: Extract release notes
+        run: |
+          git fetch origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}" --force
+          git tag -l --format='%(contents)' "${{ github.ref_name }}" > /tmp/release-notes.md
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: /tmp/release-notes.md
+          files: /tmp/keylight-build/keylight-${{ steps.version.outputs.version }}.dmg
+
+      # -- Homebrew cask update --
+      - name: Update Homebrew cask
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          DMG_PATH="/tmp/keylight-build/keylight-${VERSION}.dmg"
+          SHA256=$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')
+
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/tednaleid/homebrew-keylight.git" /tmp/homebrew-keylight
+          cd /tmp/homebrew-keylight
+
+          mkdir -p Casks
+          cat > Casks/keylight.rb << CASK
+          cask "keylight" do
+            version "${VERSION}"
+            sha256 "${SHA256}"
+
+            url "https://github.com/tednaleid/keylight/releases/download/#{version}/keylight-#{version}.dmg"
+            name "Keylight"
+            desc "Menubar app and CLI that control Elgato Key Lights as one rig"
+            homepage "https://github.com/tednaleid/keylight"
+
+            depends_on macos: :sonoma
+
+            app "Keylight.app"
+            binary "#{appdir}/Keylight.app/Contents/Helpers/keylight"
+
+            zap trash: [
+              "~/.config/keylight",
+              "~/.local/state/keylight",
+              "~/Library/Preferences/com.tednaleid.keylight.plist",
+            ]
+          end
+          CASK
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/keylight.rb
+          git diff --cached --quiet && echo "No cask changes" && exit 0
+          git commit -m "Update keylight to ${VERSION}"
+          git push
+
+      - name: Cleanup keychain
+        if: env.APPLE_CERTIFICATE != '' && always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
