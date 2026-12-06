@@ -12,4 +12,19 @@ enum Command: Equatable, Sendable {
     case warmer
     case cooler
     case reset
+
+    /// The command with this name, for the commands that take no value.
+    init?(named name: String) {
+        switch name {
+        case "on": self = .on
+        case "off": self = .off
+        case "toggle": self = .toggle
+        case "brighter": self = .brighter
+        case "dimmer": self = .dimmer
+        case "warmer": self = .warmer
+        case "cooler": self = .cooler
+        case "default": self = .reset
+        default: return nil
+        }
+    }
 }

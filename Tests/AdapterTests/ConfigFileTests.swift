@@ -68,6 +68,45 @@ struct ConfigFileTests {
         #expect(message("[brightness]" + text) == "no lights are configured")
     }
 
+    @Test("a file without a shortcuts section has no shortcuts")
+    func noShortcuts() throws {
+        #expect(try ConfigFile.parse(complete).shortcuts.isEmpty)
+    }
+
+    @Test("the shortcuts section binds command names to key combinations")
+    func shortcuts() throws {
+        let section = "\n[shortcuts]\ntoggle = \"ctrl+opt+cmd+l\"\nbrighter = \"ctrl+opt+cmd+b\"\n"
+        let config = try ConfigFile.parse(complete + section)
+        #expect(config.shortcuts == [
+            ShortcutBinding(shortcut: try Shortcut("ctrl+opt+cmd+l"), command: .toggle),
+            ShortcutBinding(shortcut: try Shortcut("ctrl+opt+cmd+b"), command: .brighter)
+        ])
+    }
+
+    @Test("a shortcut for a command that does not exist is named in the error")
+    func shortcutForUnknownCommand() {
+        #expect(message(complete + "\n[shortcuts]\nblink = \"cmd+l\"\n")
+            == "[shortcuts] has no command named \"blink\"")
+    }
+
+    @Test("a shortcut that cannot be read is named in the error")
+    func unreadableShortcut() {
+        #expect(message(complete + "\n[shortcuts]\ntoggle = \"cmd+escape\"\n")
+            == "[shortcuts] toggle: \"escape\" is not a key that can be used")
+        #expect(message(complete + "\n[shortcuts]\ntoggle = 5\n")
+            == "[shortcuts] toggle must be text such as \"ctrl+opt+cmd+l\"")
+    }
+
+    @Test("the starter file's example shortcut works once uncommented")
+    func starterShortcut() throws {
+        let text = ConfigFile.starter.replacingOccurrences(of: "# [[lights]]", with: "[[lights]]")
+            .replacingOccurrences(of: "# name =", with: "name =")
+            .replacingOccurrences(of: "# host =", with: "host =")
+            .replacingOccurrences(of: "# [shortcuts]", with: "[shortcuts]")
+            .replacingOccurrences(of: "# toggle =", with: "toggle =")
+        #expect(try ConfigFile.parse(text).shortcuts.map(\.command) == [.toggle])
+    }
+
     @Test("the starter file is valid TOML that still needs its lights filled in")
     func starter() {
         #expect(message(ConfigFile.starter) == "no lights are configured")

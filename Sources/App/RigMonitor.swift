@@ -15,17 +15,25 @@ final class RigMonitor {
 
     private let paths: KeylightPaths
     private let onChange: (Display) -> Void
+    private let registerShortcuts: ([ShortcutBinding]) -> String?
 
     private var rig: Rig?
     private var configError: String?
+    private var shortcutError: String?
     private var lastStatus: RigStatus?
     private var work: Task<Void, Never>?
     private var syncQueued = false
     private var watchers: [DirectoryWatcher] = []
     private var poll: Task<Void, Never>?
 
-    init(paths: KeylightPaths = KeylightPaths(), onChange: @escaping (Display) -> Void) {
+    /// `registerShortcuts` takes the configured shortcuts and answers with what went wrong, if anything.
+    init(
+        paths: KeylightPaths = KeylightPaths(),
+        registerShortcuts: @escaping ([ShortcutBinding]) -> String?,
+        onChange: @escaping (Display) -> Void
+    ) {
         self.paths = paths
+        self.registerShortcuts = registerShortcuts
         self.onChange = onChange
     }
 
@@ -50,8 +58,10 @@ final class RigMonitor {
     /// Reads the config file. A broken file keeps the last good configuration in use.
     func reloadConfig() {
         do {
-            rig = try LiveRig.load(paths: paths)
+            let rig = try LiveRig.load(paths: paths)
+            self.rig = rig
             configError = nil
+            shortcutError = registerShortcuts(rig.config.shortcuts)
         } catch {
             configError = "\(error)"
         }
@@ -105,7 +115,7 @@ final class RigMonitor {
         let desired = lastStatus?.desired ?? (try? rig.store.load()) ?? .initial(rig.config)
         onChange(.menu(MenuModel(
             config: rig.config, desired: desired, lights: lastStatus?.lights ?? [],
-            applying: applying, configError: configError
+            applying: applying, configError: configError ?? shortcutError
         )))
     }
 }

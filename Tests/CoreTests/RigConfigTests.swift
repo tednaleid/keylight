@@ -54,6 +54,25 @@ struct RigConfigTests {
             == .defaultNotALevel("temperature"))
     }
 
+    @Test("a configuration has no shortcuts unless some are given")
+    func shortcuts() throws {
+        let toggle = ShortcutBinding(shortcut: try Shortcut("ctrl+opt+cmd+l"), command: .toggle)
+        #expect(try RigConfig(lights: lights, brightness: brightness, temperature: temperature).shortcuts.isEmpty)
+        #expect(try RigConfig(lights: lights, brightness: brightness, temperature: temperature, shortcuts: [toggle])
+            .shortcuts == [toggle])
+    }
+
+    @Test("one shortcut cannot run two commands")
+    func duplicateShortcut() throws {
+        let shortcut = try Shortcut("ctrl+opt+cmd+l")
+        let twice = [
+            ShortcutBinding(shortcut: shortcut, command: .on), ShortcutBinding(shortcut: shortcut, command: .off)
+        ]
+        #expect(problem(
+            try RigConfig(lights: lights, brightness: brightness, temperature: temperature, shortcuts: twice)
+        ) == .duplicateShortcut("ctrl+opt+cmd+l"))
+    }
+
     @Test("levels must be values a light supports")
     func outOfRange() {
         let bright = Levels(values: [23, 150], defaultValue: 23)

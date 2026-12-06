@@ -37,6 +37,12 @@ struct ConfigFile {
         levels = [3000, 4000]       # Kelvin, 2900 to 7000
         default = 3000
 
+        # Key combinations that work from any app while Keylight is running.
+        # Commands: toggle, on, off, brighter, dimmer, warmer, cooler, default.
+        # Keys: ctrl, opt, shift and cmd, then a letter, a digit, f1 to f12, or space.
+        # [shortcuts]
+        # toggle = "ctrl+opt+cmd+l"
+
         """
 
     let file: URL
@@ -64,7 +70,8 @@ struct ConfigFile {
             return try RigConfig(
                 lights: try lights(in: root),
                 brightness: try levels("brightness", in: root),
-                temperature: try levels("temperature", in: root)
+                temperature: try levels("temperature", in: root),
+                shortcuts: try shortcuts(in: root)
             )
         } catch let problem as RigConfig.Problem {
             throw Problem.invalid(problem.description)
@@ -100,5 +107,22 @@ struct ConfigFile {
             return value
         }
         return Levels(values: values, defaultValue: defaultValue)
+    }
+
+    private static func shortcuts(in root: TOMLTable) throws -> [ShortcutBinding] {
+        guard let table = root["shortcuts"]?.table else { return [] }
+        return try table.keys.map { name in
+            guard let command = Command(named: name) else {
+                throw Problem.invalid("[shortcuts] has no command named \"\(name)\"")
+            }
+            guard case let .string(text)? = table[name] else {
+                throw Problem.invalid("[shortcuts] \(name) must be text such as \"ctrl+opt+cmd+l\"")
+            }
+            do {
+                return ShortcutBinding(shortcut: try Shortcut(text), command: command)
+            } catch let problem as Shortcut.Problem {
+                throw Problem.invalid("[shortcuts] \(name): \(problem)")
+            }
+        }
     }
 }

@@ -17,6 +17,17 @@ Click the icon for on and off, a short list of brightness levels, a short list o
 | Arrows | A change or a correction is in flight |
 | Struck-out bulb | At least one light is not answering |
 
+## Shortcuts
+
+Key combinations that work from any app while Keylight is running. Add them to the config file:
+
+```toml
+[shortcuts]
+toggle = "ctrl+opt+cmd+l"
+```
+
+The commands are `toggle`, `on`, `off`, `brighter`, `dimmer`, `warmer`, `cooler` and `default`. A combination is `ctrl`, `opt`, `shift` and `cmd` in any mix that includes `ctrl`, `opt` or `cmd`, then a letter, a digit, `f1` to `f12`, or `space`.
+
 ## Command line
 
 ```
@@ -30,6 +41,20 @@ keylight config path | check
 ```
 
 Exit codes: `0` every light answered, `1` at least one did not, `2` usage error, `3` config problem.
+
+## Install
+
+```bash
+brew install --cask tednaleid/keylight/keylight
+```
+
+This installs the app and puts the `keylight` command on your PATH. To upgrade:
+
+```bash
+brew update && brew upgrade --cask keylight
+```
+
+Or download the DMG from [Releases](https://github.com/tednaleid/keylight/releases). The command line tool is inside the app at `Keylight.app/Contents/Helpers/keylight`.
 
 ## Configuration
 
@@ -51,6 +76,9 @@ default = 23
 [temperature]
 levels = [3000, 4000]       # Kelvin, 2900 to 7000
 default = 3000
+
+[shortcuts]                 # optional
+toggle = "ctrl+opt+cmd+l"
 ```
 
 Anything else that changes the lights, such as Elgato Control Center or the Stream Deck's Elgato plugin, is reverted at the next poll. Point those tools at the `keylight` command instead.

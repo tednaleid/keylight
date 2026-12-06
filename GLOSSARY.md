@@ -28,6 +28,12 @@ _Avoid_: Color, step, preset
 The brightness level and the temperature level marked as the usual ones. Together they are the setting the rig returns to on reset.
 _Avoid_: Preset, scene, usual
 
+### Control
+
+**Shortcut**:
+A key combination that runs a command on the rig from any app.
+_Avoid_: Hotkey, keybinding, global shortcut
+
 ### Agreement
 
 **Desired state**:

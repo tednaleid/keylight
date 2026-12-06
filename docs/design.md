@@ -4,7 +4,7 @@ Keylight is a macOS menubar app, with a small CLI, that controls a set of Elgato
 
 ## Goal
 
-Make it easy to turn the lights on and off and to set their brightness and color temperature from this Mac: by clicking in the menubar, by running a command, or by typing an Alfred keyword. Control from other machines or devices is not a goal.
+Make it easy to turn the lights on and off and to set their brightness and color temperature from this Mac: by clicking in the menubar, by pressing a shortcut, by running a command, or by typing an Alfred keyword. Control from other machines or devices is not a goal.
 
 ## Model
 
@@ -77,7 +77,18 @@ keylight config path | check
 
 - `power-on-default` writes the default into each light's power-on settings, so the lights come back at the default after losing power. It runs only when asked.
 - Exit codes: `0` every light answered, `1` at least one did not, `2` usage error, `3` config problem.
-- Alfred integration is an Alfred workflow that runs these commands. The app has no global hotkeys.
+- Alfred integration is an Alfred workflow that runs these commands.
+
+## Shortcuts
+
+A **shortcut** is a key combination that runs a command from any app while the menubar app is running. Shortcuts are listed in the config file. There are none until some are configured, and there is no recorder window.
+
+- A shortcut can run any command that takes no value: `toggle`, `on`, `off`, `brighter`, `dimmer`, `warmer`, `cooler`, `default`.
+- A shortcut is written as modifiers and one key joined by plus signs, such as `ctrl+opt+cmd+l`. The modifiers are `ctrl`, `opt`, `shift` and `cmd`. The key is a letter, a digit, `f1` to `f12`, or `space`.
+- A shortcut needs `ctrl`, `opt` or `cmd`, so plain typing is never captured.
+- Keys are registered by their position on a US keyboard.
+- A shortcut that another app already holds is reported in the menu's config error line. The other shortcuts still work.
+- Shortcuts follow the config file: editing it replaces them without a restart.
 
 ## Configuration
 
@@ -100,6 +111,9 @@ default = 23
 [temperature]
 levels = [3000, 4000]       # Kelvin
 default = 3000
+
+[shortcuts]                 # optional
+toggle = "ctrl+opt+cmd+l"
 ```
 
 - With no config file, the app and the CLI write a commented starter file with placeholder addresses and report that the addresses need filling in. There is no discovery.
@@ -113,7 +127,7 @@ Same layout and rules as `grounded`: hexagonal, test-first, Justfile as the comm
 
 - `Sources/Core`: pure domain with no UI or system framework imports. Desired state, levels, the behavior rules above, drift correction.
 - `Sources/Core/Ports`: light client, desired state store, config source, clock.
-- `Sources/Adapters`: HTTP light client, state and config files, file watching, AppKit menu, launch at login.
+- `Sources/Adapters`: HTTP light client, state and config files, file watching, AppKit menu, shortcut registration, launch at login.
 - `Sources/App`: composition root for the menubar app.
 - `Sources/CLI`: the `keylight` command on the same Core. The binary ships inside the app bundle and a `just install` recipe links it onto the PATH.
 
@@ -128,9 +142,13 @@ Bundle id `com.tednaleid.keylight`. MIT license.
 
 ## Not in v1
 
-Sliders, named presets or scenes, per-light control, automations such as following the camera, global hotkeys, discovery, a Stream Deck plugin, a settings window, notifications, Homebrew cask, signing and notarization.
+Sliders, named presets or scenes, per-light control, automations such as following the camera, a window for recording shortcuts, discovery, a Stream Deck plugin, a settings window, notifications.
 
-Nothing in the design is specific to one network: addresses and levels all come from the config file, so publishing it later is release work only.
+Nothing in the design is specific to one network: addresses and levels all come from the config file, so it can be published as it is.
+
+## Releases
+
+Releases are built by GitHub Actions when a version tag is pushed: a signed and notarized DMG attached to a GitHub release, and a Homebrew cask in the `tednaleid/homebrew-keylight` tap that installs the app and links the `keylight` command. `just bump <version>` sets the version, tags and pushes.
 
 ## What the lights' behavior requires
 
